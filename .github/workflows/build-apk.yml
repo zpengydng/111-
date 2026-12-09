@@ -1,0 +1,32 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: |
+          if [ ! -d "android" ]; then
+            flutter create . --org com.kangking.paperbazaar --project-name recess_flutter --platforms=android
+          fi
+      - run: python3 -c "import re; p='android/app/src/main/AndroidManifest.xml'; s=open(p,encoding='utf-8').read(); s=s.replace('<application','<uses-permission android:name=\"android.permission.INTERNET\"/>'+chr(10)+'    <application',1) if 'INTERNET' not in s else s; s=re.sub(r'android:label=\"[^\"]*\"','android:label=\"课间\"',s,1); open(p,'w',encoding='utf-8').write(s)"
+      - run: flutter pub get
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recess-android-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30
